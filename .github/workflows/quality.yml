@@ -1,0 +1,52 @@
+name: quality
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+    branches: ["master"]
+
+jobs:
+  quality:
+    # на какой ОС будет крутиться job
+    runs-on: ubuntu-latest
+
+    steps:
+      # шаг 1: получить код репозитория
+      - name: checkout code
+        uses: actions/checkout@v4
+
+      # шаг 2: подготовить Python
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+
+      # шаг 3: установить зависимости
+      - name: install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install flake8
+
+
+
+      # шаг 4: python линтер
+      - name: run flake8
+        run: |
+          flake8
+
+      # шаг 5: тесты
+      - name: run tests
+        run: |
+          python -m unittest discover tests
+
+      # шаг 6: Dockerfile линтер
+      - name: run hadolint
+        run: |
+          docker run --rm -i hadolint/hadolint < Dockerfile
+
+      # шаг 7: shell линтер
+      - name: run shellcheck
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work koalaman/shellcheck:stable start.sh
